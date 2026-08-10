@@ -46,21 +46,18 @@ class SimpleReflexAgent:
 class ModelBasedAgent:
 
     def __init__(self):
-
         # Internal memory
         self.visited_cells = set()
+        self.percept_history = []
 
-        # Agent's estimated position
+        # Internal model of the agent's position
         self.position = (0, 0)
 
-        # Agent's estimated direction
+        # Internal model of the direction
         self.facing = 'Right'
 
         # Remember the last action
         self.last_action = None
-
-        # Remember previous percepts
-        self.percept_history = []
 
     def sense_and_act(self, percept):
 
@@ -68,20 +65,16 @@ class ModelBasedAgent:
         # UPDATE INTERNAL STATE
         # -----------------------------------
 
-        # Remember current position
-        self.visited_cells.add(
-            self.position
-        )
+        # Remember the current position
+        self.visited_cells.add(self.position)
 
-        # Remember current percept
+        # Remember the current percept
         current_percept = (
             percept['wall_ahead'],
             percept['food_here']
         )
 
-        self.percept_history.append(
-            current_percept
-        )
+        self.percept_history.append(current_percept)
 
         # -----------------------------------
         # RULE 1
@@ -90,39 +83,46 @@ class ModelBasedAgent:
         # -----------------------------------
 
         if percept['food_here']:
-
             self.last_action = 'Suck'
-
             return 'Suck'
 
         # -----------------------------------
         # RULE 2
-        # IF WALL AHEAD
-        # THEN TURN RIGHT
+        # WALL AHEAD
         # -----------------------------------
 
         if percept['wall_ahead']:
 
+            # If we already tried turning right
+            # for the same situation, turn left instead.
+            if (
+                self.last_action == 'Right'
+                and len(self.percept_history) >= 2
+                and self.percept_history[-2] == current_percept
+            ):
+                self.turn_left()
+                self.last_action = 'Left'
+                return 'Left'
+
+            # Otherwise try turning right
             self.turn_right()
-
             self.last_action = 'Right'
-
             return 'Right'
 
         # -----------------------------------
-        # CHECK NEXT CELL
+        # CALCULATE NEXT POSITION
         # -----------------------------------
 
         next_position = self.get_next_position()
 
         # -----------------------------------
-        # RULE 3
-        # IF NEXT CELL WAS VISITED
-        # THEN TURN RIGHT
+        # CHECK MEMORY
         # -----------------------------------
 
         if next_position in self.visited_cells:
 
+            # We have already been there.
+            # Change direction to avoid a loop.
             self.turn_right()
 
             self.last_action = 'Right'
@@ -130,7 +130,6 @@ class ModelBasedAgent:
             return 'Right'
 
         # -----------------------------------
-        # RULE 4
         # OTHERWISE MOVE FORWARD
         # -----------------------------------
 
@@ -168,4 +167,18 @@ class ModelBasedAgent:
             self.facing = 'Left'
 
         elif self.facing == 'Left':
+            self.facing = 'Up'
+
+    def turn_left(self):
+
+        if self.facing == 'Up':
+            self.facing = 'Left'
+
+        elif self.facing == 'Left':
+            self.facing = 'Down'
+
+        elif self.facing == 'Down':
+            self.facing = 'Right'
+
+        elif self.facing == 'Right':
             self.facing = 'Up'

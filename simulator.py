@@ -3,20 +3,18 @@ from agent import SearchAgent
 
 
 # =========================================================
-# IT3012 PRACTICAL 03
-# UNINFORMED SEARCH SIMULATOR
+# IT3012 - PRACTICAL 04
+# INFORMED SEARCH
 # =========================================================
 
 
 def run_simulation(
-    algorithm='BFS',
+    algorithm='AStar',
+    heuristic='manhattan',
     width=12,
     height=12,
     num_food=15
 ):
-    """
-    Run the SearchAgent without the Tkinter GUI.
-    """
 
     # =====================================================
     # CREATE ENVIRONMENT
@@ -30,29 +28,37 @@ def run_simulation(
     )
 
     # =====================================================
-    # CREATE SEARCH AGENT
+    # CREATE AGENT
     # =====================================================
 
     agent = SearchAgent()
 
     agent.active_algo = algorithm
 
+    agent.heuristic_type = heuristic
+
     # =====================================================
     # HEADER
     # =====================================================
 
-    print("======================================")
-    print("IT3012 Lab 03 - Uninformed Search")
-    print("======================================")
-
     print(
-        "Agent:",
-        agent.__class__.__name__
+        "=========================================="
     )
 
     print(
-        "Algorithm:",
-        agent.active_algo
+        "IT3012 Practical 04 - Informed Search"
+    )
+
+    print(
+        "=========================================="
+    )
+
+    print(
+        f"Algorithm : {agent.active_algo}"
+    )
+
+    print(
+        f"Heuristic : {agent.heuristic_type}"
     )
 
     print()
@@ -64,7 +70,7 @@ def run_simulation(
     while not env.is_done():
 
         # -----------------------------------------------
-        # SENSOR
+        # PERCEPT
         # -----------------------------------------------
 
         percept = (
@@ -96,45 +102,53 @@ def run_simulation(
         print(
             f"Position: {env.agent_pos} | "
             f"Action: {action} | "
-            f"Remaining food: "
-            f"{len(env.food_positions)} | "
+            f"Food: {len(env.food_positions)} | "
             f"Score: {env.score} | "
             f"Steps: {env.steps} | "
-            f"Plan remaining: "
-            f"{len(agent.plan)}"
+            f"Plan remaining: {len(agent.plan)}"
         )
 
     # =====================================================
-    # FINAL RESULTS
+    # RESULTS
     # =====================================================
 
     print()
 
-    print("======================================")
-    print("Game Over")
-    print("======================================")
-
     print(
-        "Algorithm:",
-        agent.active_algo
+        "=========================================="
     )
 
     print(
-        "Final Score:",
-        env.score
+        "SIMULATION COMPLETE"
     )
 
     print(
-        "Total Steps:",
-        env.steps
+        "=========================================="
     )
 
     print(
-        "Food Remaining:",
-        len(env.food_positions)
+        f"Algorithm       : {agent.active_algo}"
     )
 
-    print("======================================")
+    print(
+        f"Heuristic       : {agent.heuristic_type}"
+    )
+
+    print(
+        f"Final Score     : {env.score}"
+    )
+
+    print(
+        f"Total Steps     : {env.steps}"
+    )
+
+    print(
+        f"Food Remaining  : {len(env.food_positions)}"
+    )
+
+    print(
+        "========================================="
+    )
 
 
 # =========================================================
@@ -144,23 +158,20 @@ def run_simulation(
 if __name__ == "__main__":
 
     # =====================================================
-    # OBSERVATION TASK
-    # =====================================================
-    #
-    # Change this value to:
-    #
-    #     'BFS'
-    #     'DFS'
-    #     'UCS'
-    #
-    # to compare the algorithms.
-    #
+    # CHANGE THESE TO COMPARE
     # =====================================================
 
-    ACTIVE_ALGORITHM = 'BFS'
+    ACTIVE_ALGORITHM = 'AStar'
+
+    ACTIVE_HEURISTIC = 'manhattan'
+
+    # =====================================================
+    # RUN
+    # =====================================================
 
     run_simulation(
         algorithm=ACTIVE_ALGORITHM,
+        heuristic=ACTIVE_HEURISTIC,
         width=12,
         height=12,
         num_food=15

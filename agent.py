@@ -1,10 +1,15 @@
 import random
+import math
 from collections import deque
 import heapq
 
 
+# =========================================================
+# GREEDY GRID AGENT
+# =========================================================
+
 class GreedyGridAgent:
-    """A simple agent that tries to move around systematically to clear the grid."""
+    """A simple agent that moves randomly around the grid."""
 
     def __init__(self):
         self.actions_pool = [
@@ -26,18 +31,17 @@ class SimpleReflexAgent:
 
     def sense_and_act(self, percept):
 
-        # Condition 1:
-        # IF food is here THEN suck
+        # If food is at the current location,
+        # collect it.
         if percept['food_here']:
             return 'Suck'
 
-        # Condition 2:
-        # IF wall is ahead THEN turn left
+        # If there is a wall ahead,
+        # turn left.
         if percept['wall_ahead']:
             return 'Left'
 
-        # Condition 3:
-        # ELSE move forward
+        # Otherwise move forward.
         return 'Forward'
 
 
@@ -48,48 +52,49 @@ class SimpleReflexAgent:
 class ModelBasedAgent:
 
     def __init__(self):
-        # Internal memory
+
         self.visited_cells = set()
+
         self.percept_history = []
 
-        # Internal model of the agent's position
         self.position = (0, 0)
 
-        # Internal model of the direction
         self.facing = 'Right'
 
-        # Remember the last action
         self.last_action = None
 
     def sense_and_act(self, percept):
 
-        # -----------------------------------
-        # UPDATE INTERNAL STATE
-        # -----------------------------------
+        # -----------------------------------------------
+        # UPDATE INTERNAL MEMORY
+        # -----------------------------------------------
 
-        self.visited_cells.add(self.position)
+        self.visited_cells.add(
+            self.position
+        )
 
         current_percept = (
             percept['wall_ahead'],
             percept['food_here']
         )
 
-        self.percept_history.append(current_percept)
+        self.percept_history.append(
+            current_percept
+        )
 
-        # -----------------------------------
-        # RULE 1
-        # IF FOOD IS HERE
-        # THEN SUCK
-        # -----------------------------------
+        # -----------------------------------------------
+        # FOOD
+        # -----------------------------------------------
 
         if percept['food_here']:
+
             self.last_action = 'Suck'
+
             return 'Suck'
 
-        # -----------------------------------
-        # RULE 2
+        # -----------------------------------------------
         # WALL AHEAD
-        # -----------------------------------
+        # -----------------------------------------------
 
         if percept['wall_ahead']:
 
@@ -98,36 +103,45 @@ class ModelBasedAgent:
                 and len(self.percept_history) >= 2
                 and self.percept_history[-2] == current_percept
             ):
+
                 self.turn_left()
+
                 self.last_action = 'Left'
+
                 return 'Left'
 
             self.turn_right()
+
             self.last_action = 'Right'
+
             return 'Right'
 
-        # -----------------------------------
+        # -----------------------------------------------
         # CALCULATE NEXT POSITION
-        # -----------------------------------
+        # -----------------------------------------------
 
-        next_position = self.get_next_position()
+        next_position = (
+            self.get_next_position()
+        )
 
-        # -----------------------------------
-        # CHECK MEMORY
-        # -----------------------------------
+        # -----------------------------------------------
+        # AVOID VISITED CELL
+        # -----------------------------------------------
 
         if next_position in self.visited_cells:
 
             self.turn_right()
+
             self.last_action = 'Right'
 
             return 'Right'
 
-        # -----------------------------------
-        # OTHERWISE MOVE FORWARD
-        # -----------------------------------
+        # -----------------------------------------------
+        # MOVE FORWARD
+        # -----------------------------------------------
 
         self.position = next_position
+
         self.last_action = 'Forward'
 
         return 'Forward'
@@ -137,84 +151,131 @@ class ModelBasedAgent:
         x, y = self.position
 
         if self.facing == 'Up':
+
             return (x, y + 1)
 
         elif self.facing == 'Down':
+
             return (x, y - 1)
 
         elif self.facing == 'Left':
+
             return (x - 1, y)
 
         else:
+
             return (x + 1, y)
 
     def turn_right(self):
 
         if self.facing == 'Up':
+
             self.facing = 'Right'
 
         elif self.facing == 'Right':
+
             self.facing = 'Down'
 
         elif self.facing == 'Down':
+
             self.facing = 'Left'
 
         elif self.facing == 'Left':
+
             self.facing = 'Up'
 
     def turn_left(self):
 
         if self.facing == 'Up':
+
             self.facing = 'Left'
 
         elif self.facing == 'Left':
+
             self.facing = 'Down'
 
         elif self.facing == 'Down':
+
             self.facing = 'Right'
 
         elif self.facing == 'Right':
+
             self.facing = 'Up'
 
 
 # =========================================================
-# LAB 03 - GOAL-BASED / SEARCH AGENT
+# LAB 03 / LAB 04 - SEARCH AGENT
 # =========================================================
 
 class SearchAgent:
+
     """
-    Goal-based agent for Practical 03.
+    Search-based goal agent.
 
-    Supports:
-        BFS - Breadth-First Search
-        DFS - Depth-First Search
-        UCS - Uniform-Cost Search
+    Supported algorithms:
 
-    The agent first creates an offline plan and then
-    executes that plan one action at a time.
+        BFS
+        DFS
+        UCS
+        AStar
+
+    Lab 04 adds:
+
+        Manhattan Distance
+        Euclidean Distance
+        A* Search
     """
 
     def __init__(self):
 
-        # Offline plan
+        # -----------------------------------------------
+        # CURRENT OFFLINE PLAN
+        # -----------------------------------------------
+
         self.plan = []
 
-        # Algorithm currently being used
-        # Change to 'DFS' or 'UCS' to compare.
-        self.active_algo = 'BFS'
+        # -----------------------------------------------
+        # ACTIVE SEARCH ALGORITHM
+        # -----------------------------------------------
+
+        # Available:
+        #
+        # BFS
+        # DFS
+        # UCS
+        # AStar
+        #
+        self.active_algo = 'AStar'
+
+        # -----------------------------------------------
+        # A* HEURISTIC
+        # -----------------------------------------------
+
+        # Available:
+        #
+        # manhattan
+        # euclidean
+        #
+        self.heuristic_type = 'manhattan'
 
     # =====================================================
-    # COMMON SEARCH HELPER
+    # GET VALID NEIGHBOURS
     # =====================================================
 
-    def get_neighbors(self, position, walls, grid_size):
+    def get_neighbors(
+        self,
+        position,
+        walls,
+        grid_size
+    ):
         """
-        Return all valid neighbouring states.
+        Generate valid neighbouring states.
 
-        Each result is:
-            (next_position, action)
-
-        Actions represent absolute grid movement.
+        Movement:
+            Up
+            Down
+            Left
+            Right
         """
 
         x, y = position
@@ -223,12 +284,16 @@ class SearchAgent:
 
         walls = set(walls)
 
-        # Fixed order makes the search behaviour reproducible.
         candidates = [
+
             ((x, y + 1), 'Up'),
+
             ((x, y - 1), 'Down'),
+
             ((x - 1, y), 'Left'),
+
             ((x + 1, y), 'Right')
+
         ]
 
         neighbors = []
@@ -237,9 +302,9 @@ class SearchAgent:
 
             nx, ny = next_position
 
-            # -----------------------------------
-            # CHECK GRID BOUNDARY
-            # -----------------------------------
+            # -------------------------------------------
+            # GRID BOUNDARY
+            # -------------------------------------------
 
             if nx < 0 or nx >= width:
                 continue
@@ -247,68 +312,74 @@ class SearchAgent:
             if ny < 0 or ny >= height:
                 continue
 
-            # -----------------------------------
-            # CHECK WALL
-            # -----------------------------------
+            # -------------------------------------------
+            # WALL
+            # -------------------------------------------
 
             if next_position in walls:
                 continue
 
             neighbors.append(
-                (next_position, action)
+                (
+                    next_position,
+                    action
+                )
             )
 
         return neighbors
 
     # =====================================================
-    # BFS - BREADTH-FIRST SEARCH
+    # BFS
     # =====================================================
 
-    def bfs_search(self, start, goal, walls, grid_size):
+    def bfs_search(
+        self,
+        start,
+        goal,
+        walls,
+        grid_size
+    ):
         """
         Breadth-First Search.
 
-        Uses:
-            FIFO queue
-            deque.popleft()
-
-        Returns:
-            List of actions if a path exists.
-            None if no path exists.
+        Uses a FIFO queue.
         """
 
         start = tuple(start)
-        goal = tuple(goal)
 
-        # -----------------------------------
-        # FRONTIER
-        # -----------------------------------
+        goal = tuple(goal)
 
         frontier = deque()
 
         frontier.append(
-            (start, [])
+            (
+                start,
+                []
+            )
         )
 
-        # -----------------------------------
-        # REACHED SET
-        # -----------------------------------
-
-        reached = {start}
-
-        # -----------------------------------
-        # SEARCH
-        # -----------------------------------
+        reached = {
+            start
+        }
 
         while frontier:
 
-            current, path = frontier.popleft()
+            current, path = (
+                frontier.popleft()
+            )
 
-            # Goal reached
+            # -------------------------------------------
+            # GOAL
+            # -------------------------------------------
+
             if current == goal:
+
                 return path
 
-            # Expand current state
+            # -------------------------------------------
+            # EXPAND
+            # -------------------------------------------
+
             for next_position, action in self.get_neighbors(
                 current,
                 walls,
@@ -317,13 +388,15 @@ class SearchAgent:
 
                 if next_position not in reached:
 
-                    # Mark state as reached
-                    reached.add(next_position)
+                    reached.add(
+                        next_position
+                    )
 
-                    # Add action to path
-                    new_path = path + [action]
+                    new_path = (
+                        path
+                        + [action]
+                    )
 
-                    # Add to FIFO queue
                     frontier.append(
                         (
                             next_position,
@@ -331,56 +404,58 @@ class SearchAgent:
                         )
                     )
 
-        # No solution
         return None
 
     # =====================================================
-    # DFS - DEPTH-FIRST SEARCH
+    # DFS
     # =====================================================
 
-    def dfs_search(self, start, goal, walls, grid_size):
+    def dfs_search(
+        self,
+        start,
+        goal,
+        walls,
+        grid_size
+    ):
         """
         Depth-First Search.
 
-        Uses:
-            LIFO stack
-            list.pop()
-
-        Returns:
-            List of actions if a path exists.
-            None if no path exists.
+        Uses a LIFO stack.
         """
 
         start = tuple(start)
+
         goal = tuple(goal)
 
-        # -----------------------------------
-        # FRONTIER
-        # -----------------------------------
-
         frontier = [
-            (start, [])
+            (
+                start,
+                []
+            )
         ]
 
-        # -----------------------------------
-        # REACHED SET
-        # -----------------------------------
-
-        reached = {start}
-
-        # -----------------------------------
-        # SEARCH
-        # -----------------------------------
+        reached = {
+            start
+        }
 
         while frontier:
 
-            current, path = frontier.pop()
+            current, path = (
+                frontier.pop()
+            )
 
-            # Goal reached
+            # -------------------------------------------
+            # GOAL
+            # -------------------------------------------
+
             if current == goal:
+
                 return path
 
-            # Expand current state
+            # -------------------------------------------
+            # EXPAND
+            # -------------------------------------------
+
             for next_position, action in self.get_neighbors(
                 current,
                 walls,
@@ -389,13 +464,15 @@ class SearchAgent:
 
                 if next_position not in reached:
 
-                    # Mark as reached
-                    reached.add(next_position)
+                    reached.add(
+                        next_position
+                    )
 
-                    # Add action
-                    new_path = path + [action]
+                    new_path = (
+                        path
+                        + [action]
+                    )
 
-                    # Add to LIFO stack
                     frontier.append(
                         (
                             next_position,
@@ -403,39 +480,33 @@ class SearchAgent:
                         )
                     )
 
-        # No solution
         return None
 
     # =====================================================
-    # UCS - UNIFORM-COST SEARCH
+    # UCS
     # =====================================================
 
-    def ucs_search(self, start, goal, walls, grid_size):
+    def ucs_search(
+        self,
+        start,
+        goal,
+        walls,
+        grid_size
+    ):
         """
         Uniform-Cost Search.
 
-        Uses:
-            heapq priority queue
-
-        Priority:
-            Total path cost g(n)
-
-        Every movement in this grid has cost 1.
+        Priority is based on g(n).
         """
 
         start = tuple(start)
-        goal = tuple(goal)
 
-        # -----------------------------------
-        # PRIORITY QUEUE
-        # -----------------------------------
+        goal = tuple(goal)
 
         frontier = []
 
-        # Used to break ties between equal-cost nodes.
         counter = 0
 
-        # Initial state has cost 0.
         heapq.heappush(
             frontier,
             (
@@ -446,54 +517,61 @@ class SearchAgent:
             )
         )
 
-        # -----------------------------------
-        # REACHED / BEST COST
-        # -----------------------------------
-
         reached = {
             start: 0
         }
 
-        # -----------------------------------
-        # SEARCH
-        # -----------------------------------
-
         while frontier:
 
-            cost, _, current, path = heapq.heappop(
-                frontier
+            cost, _, current, path = (
+                heapq.heappop(frontier)
             )
 
-            # Ignore an outdated queue entry.
+            # -------------------------------------------
+            # IGNORE OUTDATED ENTRY
+            # -------------------------------------------
+
             if cost != reached.get(current):
+
                 continue
 
-            # Goal reached
+            # -------------------------------------------
+            # GOAL
+            # -------------------------------------------
+
             if current == goal:
+
                 return path
 
-            # Expand current state
+            # -------------------------------------------
+            # EXPAND
+            # -------------------------------------------
+
             for next_position, action in self.get_neighbors(
                 current,
                 walls,
                 grid_size
             ):
 
-                # Every movement costs 1.
-                new_cost = cost + 1
+                new_cost = (
+                    cost + 1
+                )
 
-                # If this is the first time reaching the state
-                # or we found a cheaper path.
                 if (
                     next_position not in reached
                     or new_cost < reached[next_position]
                 ):
 
-                    reached[next_position] = new_cost
+                    reached[next_position] = (
+                        new_cost
+                    )
 
                     counter += 1
 
-                    new_path = path + [action]
+                    new_path = (
+                        path
+                        + [action]
+                    )
 
                     heapq.heappush(
                         frontier,
@@ -505,16 +583,332 @@ class SearchAgent:
                         )
                     )
 
-        # No solution
         return None
+
+    # =====================================================
+    # MANHATTAN DISTANCE
+    # =====================================================
+
+    def manhattan_distance(
+        self,
+        pos,
+        goal
+    ):
+        """
+        Manhattan Distance:
+
+        h(n) =
+            |x1 - x2|
+            +
+            |y1 - y2|
+        """
+
+        return (
+            abs(pos[0] - goal[0])
+            +
+            abs(pos[1] - goal[1])
+        )
+
+    # =====================================================
+    # EUCLIDEAN DISTANCE
+    # =====================================================
+
+    def euclidean_distance(
+        self,
+        pos,
+        goal
+    ):
+        """
+        Euclidean Distance:
+
+        h(n) =
+            sqrt(
+                (x1 - x2)^2
+                +
+                (y1 - y2)^2
+            )
+        """
+
+        return math.sqrt(
+            (
+                pos[0]
+                - goal[0]
+            ) ** 2
+            +
+            (
+                pos[1]
+                - goal[1]
+            ) ** 2
+        )
+
+    # =====================================================
+    # SELECT HEURISTIC
+    # =====================================================
+
+    def calculate_heuristic(
+        self,
+        pos,
+        goal,
+        heuristic_type='manhattan'
+    ):
+
+        if heuristic_type == 'manhattan':
+
+            return self.manhattan_distance(
+                pos,
+                goal
+            )
+
+        elif heuristic_type == 'euclidean':
+
+            return self.euclidean_distance(
+                pos,
+                goal
+            )
+
+        else:
+
+            raise ValueError(
+                "Unknown heuristic. "
+                "Use 'manhattan' or 'euclidean'."
+            )
+
+    # =====================================================
+    # A* SEARCH
+    # =====================================================
+
+    def astar_search(
+        self,
+        start_pos,
+        goal_pos,
+        walls,
+        grid_size,
+        heuristic_type='manhattan'
+    ):
+        """
+        A* Search.
+
+        Evaluation function:
+
+            f(n) = g(n) + h(n)
+
+        Queue tuple:
+
+            (
+                f_cost,
+                g_cost,
+                current_pos,
+                path_taken
+            )
+        """
+
+        start_pos = tuple(
+            start_pos
+        )
+
+        goal_pos = tuple(
+            goal_pos
+        )
+
+        # -----------------------------------------------
+        # PRIORITY QUEUE
+        # -----------------------------------------------
+
+        frontier = []
+
+        # -----------------------------------------------
+        # INITIAL COST
+        # -----------------------------------------------
+
+        g_cost = 0
+
+        h_cost = self.calculate_heuristic(
+            start_pos,
+            goal_pos,
+            heuristic_type
+        )
+
+        f_cost = (
+            g_cost
+            + h_cost
+        )
+
+        # -----------------------------------------------
+        # PUSH START NODE
+        # -----------------------------------------------
+
+        heapq.heappush(
+            frontier,
+            (
+                f_cost,
+                g_cost,
+                start_pos,
+                []
+            )
+        )
+
+        # -----------------------------------------------
+        # REACHED STATES
+        # -----------------------------------------------
+
+        reached_states = set()
+
+        # -----------------------------------------------
+        # SEARCH LOOP
+        # -----------------------------------------------
+
+        while frontier:
+
+            (
+                current_f,
+                current_g,
+                current_pos,
+                path_taken
+            ) = heapq.heappop(
+                frontier
+            )
+
+            # -------------------------------------------
+            # GOAL CHECK
+            # -------------------------------------------
+
+            if current_pos == goal_pos:
+
+                return path_taken
+
+            # -------------------------------------------
+            # ALREADY REACHED
+            # -------------------------------------------
+
+            if current_pos in reached_states:
+
+                continue
+
+            # -------------------------------------------
+            # MARK REACHED
+            # -------------------------------------------
+
+            reached_states.add(
+                current_pos
+            )
+
+            # -------------------------------------------
+            # EXPAND NEIGHBOURS
+            # -------------------------------------------
+
+            for next_pos, action in self.get_neighbors(
+                current_pos,
+                walls,
+                grid_size
+            ):
+
+                # ---------------------------------------
+                # SKIP REACHED
+                # ---------------------------------------
+
+                if next_pos in reached_states:
+
+                    continue
+
+                # ---------------------------------------
+                # NEW g(n)
+                # ---------------------------------------
+
+                new_g = (
+                    current_g + 1
+                )
+
+                # ---------------------------------------
+                # NEW h(n)
+                # ---------------------------------------
+
+                new_h = self.calculate_heuristic(
+                    next_pos,
+                    goal_pos,
+                    heuristic_type
+                )
+
+                # ---------------------------------------
+                # NEW f(n)
+                # ---------------------------------------
+
+                new_f = (
+                    new_g
+                    + new_h
+                )
+
+                # ---------------------------------------
+                # NEW PATH
+                # ---------------------------------------
+
+                new_path = (
+                    path_taken
+                    + [action]
+                )
+
+                # ---------------------------------------
+                # PUSH
+                # ---------------------------------------
+
+                heapq.heappush(
+                    frontier,
+                    (
+                        new_f,
+                        new_g,
+                        next_pos,
+                        new_path
+                    )
+                )
+
+        # No path exists.
+        return None
+
+    # =====================================================
+    # FIND CLOSEST FOOD
+    # =====================================================
+
+    def find_closest_food(
+        self,
+        start,
+        all_food
+    ):
+        """
+        Select the food pellet with the smallest
+        Manhattan distance from the current position.
+        """
+
+        if not all_food:
+
+            return None
+
+        return min(
+            all_food,
+            key=lambda food: (
+                abs(
+                    food[0]
+                    - start[0]
+                )
+                +
+                abs(
+                    food[1]
+                    - start[1]
+                )
+            )
+        )
 
     # =====================================================
     # SEARCH DISPATCHER
     # =====================================================
 
-    def search(self, start, goal, walls, grid_size):
+    def search(
+        self,
+        start,
+        goal,
+        walls,
+        grid_size
+    ):
         """
-        Select and execute the currently active algorithm.
+        Run whichever search algorithm is active.
         """
 
         if self.active_algo == 'BFS':
@@ -544,93 +938,94 @@ class SearchAgent:
                 grid_size
             )
 
+        elif self.active_algo == 'AStar':
+
+            return self.astar_search(
+                start,
+                goal,
+                walls,
+                grid_size,
+                self.heuristic_type
+            )
+
         else:
 
             raise ValueError(
-                f"Unknown search algorithm: {self.active_algo}. "
-                "Use 'BFS', 'DFS', or 'UCS'."
+                f"Unknown algorithm: "
+                f"{self.active_algo}. "
+                f"Use BFS, DFS, UCS, or AStar."
             )
 
     # =====================================================
-    # FIND CLOSEST FOOD
+    # CONVERT SEARCH DIRECTION TO GAME ACTION
     # =====================================================
 
-    def find_closest_food(self, start, all_food):
+    def direction_to_action(
+        self,
+        direction
+    ):
         """
-        Find the closest food pellet using Manhattan distance.
+        Lab 02 uses Left and Right as turning actions.
+
+        Therefore Lab 03/04 use separate absolute movement
+        actions so that the old agents are not broken.
         """
 
-        if not all_food:
-            return None
-
-        return min(
-            all_food,
-            key=lambda food: (
-                abs(food[0] - start[0])
-                + abs(food[1] - start[1])
-            )
+        return (
+            'Move'
+            + direction
         )
-
-    # =====================================================
-    # CONVERT SEARCH DIRECTION TO ENVIRONMENT ACTION
-    # =====================================================
-
-    def direction_to_action(self, direction):
-        """
-        Search algorithms use:
-
-            Up
-            Down
-            Left
-            Right
-
-        The visual Lab 02 environment already uses
-        Left and Right as turning actions.
-
-        Therefore Lab 03 uses:
-
-            MoveUp
-            MoveDown
-            MoveLeft
-            MoveRight
-
-        so Lab 02 behaviour remains unchanged.
-        """
-
-        return f'Move{direction}'
 
     # =====================================================
     # SENSE AND ACT
     # =====================================================
 
-    def sense_and_act(self, percept):
+    def sense_and_act(
+        self,
+        percept
+    ):
         """
-        Create a complete offline plan when the current plan
-        is empty, then execute one action from that plan.
+        Create an offline plan when no plan exists,
+        then execute one action from the plan.
         """
 
-        # -----------------------------------
-        # FOOD AT CURRENT POSITION
-        # -----------------------------------
+        # -----------------------------------------------
+        # FOOD CURRENTLY AT AGENT
+        # -----------------------------------------------
 
-        if percept.get('food_here', False):
+        if percept.get(
+            'food_here',
+            False
+        ):
 
             return 'Suck'
 
-        # -----------------------------------
+        # -----------------------------------------------
         # CREATE NEW PLAN
-        # -----------------------------------
+        # -----------------------------------------------
 
         if not self.plan:
+
+            # -------------------------------------------
+            # CURRENT POSITION
+            # -------------------------------------------
 
             start = tuple(
                 percept['agent_pos']
             )
 
+            # -------------------------------------------
+            # REMAINING FOOD
+            # -------------------------------------------
+
             all_food = [
                 tuple(food)
                 for food in percept['all_food']
             ]
+
+            # -------------------------------------------
+            # WORLD MODEL
+            # -------------------------------------------
 
             walls = set(
                 percept['walls']
@@ -640,25 +1035,26 @@ class SearchAgent:
                 percept['grid_size']
             )
 
-            # -----------------------------------
+            # -------------------------------------------
             # NO FOOD
-            # -----------------------------------
+            # -------------------------------------------
 
             if not all_food:
+
                 return 'Suck'
 
-            # -----------------------------------
-            # FIND CLOSEST FOOD
-            # -----------------------------------
+            # -------------------------------------------
+            # CLOSEST FOOD
+            # -------------------------------------------
 
             goal = self.find_closest_food(
                 start,
                 all_food
             )
 
-            # -----------------------------------
-            # RUN SEARCH ALGORITHM
-            # -----------------------------------
+            # -------------------------------------------
+            # RUN SEARCH
+            # -------------------------------------------
 
             self.plan = self.search(
                 start,
@@ -667,9 +1063,9 @@ class SearchAgent:
                 grid_size
             )
 
-            # -----------------------------------
-            # NO PATH FOUND
-            # -----------------------------------
+            # -------------------------------------------
+            # NO SOLUTION
+            # -------------------------------------------
 
             if self.plan is None:
 
@@ -677,12 +1073,48 @@ class SearchAgent:
 
                 return 'Stay'
 
-        # -----------------------------------
-        # EXECUTE ONE STEP OF OFFLINE PLAN
-        # -----------------------------------
+        # -----------------------------------------------
+        # EXECUTE ONE PLANNED ACTION
+        # -----------------------------------------------
 
-        direction = self.plan.pop(0)
+        direction = (
+            self.plan.pop(0)
+        )
 
         return self.direction_to_action(
             direction
         )
+
+
+# =========================================================
+# HEURISTIC TEST
+# =========================================================
+
+if __name__ == "__main__":
+
+    agent = SearchAgent()
+
+    start = (0, 0)
+
+    goal = (3, 4)
+
+    print(
+        "Manhattan Distance:",
+        agent.manhattan_distance(
+            start,
+            goal
+        )
+    )
+
+    print(
+        "Euclidean Distance:",
+        agent.euclidean_distance(
+            start,
+            goal
+        )
+    )
+
+    # Expected:
+    #
+    # Manhattan Distance: 7
+    # Euclidean Distance: 5.0

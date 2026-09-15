@@ -1,18 +1,48 @@
 from visual_grid_game import VisualGridHuntGame
-from agent import SimpleReflexAgent, ModelBasedAgent
+from agent import SearchAgent
 
 
-def run_simulation(agent):
+# =========================================================
+# IT3012 PRACTICAL 03
+# UNINFORMED SEARCH SIMULATOR
+# =========================================================
+
+
+def run_simulation(
+    algorithm='BFS',
+    width=12,
+    height=12,
+    num_food=15
+):
+    """
+    Run the SearchAgent without the Tkinter GUI.
+    """
+
+    # =====================================================
+    # CREATE ENVIRONMENT
+    # =====================================================
 
     env = VisualGridHuntGame(
-        width=12,
-        height=12,
-        num_food=15,
+        width=width,
+        height=height,
+        num_food=num_food,
         num_opponents=0
     )
 
+    # =====================================================
+    # CREATE SEARCH AGENT
+    # =====================================================
+
+    agent = SearchAgent()
+
+    agent.active_algo = algorithm
+
+    # =====================================================
+    # HEADER
+    # =====================================================
+
     print("======================================")
-    print("IT3012 Lab 02 - Intelligent Agent")
+    print("IT3012 Lab 03 - Uninformed Search")
     print("======================================")
 
     print(
@@ -20,52 +50,118 @@ def run_simulation(agent):
         agent.__class__.__name__
     )
 
+    print(
+        "Algorithm:",
+        agent.active_algo
+    )
+
     print()
+
+    # =====================================================
+    # SIMULATION
+    # =====================================================
 
     while not env.is_done():
 
-        # Sensor
-        percept = env.get_percept()
+        # -----------------------------------------------
+        # SENSOR
+        # -----------------------------------------------
 
-        # Agent decides what to do
-        action = agent.sense_and_act(percept)
-
-        # Environment executes the action
-        env.execute_action(action)
-
-        print(
-            f"Percept: {percept} | "
-            f"Action: {action} | "
-            f"Score: {env.score} | "
-            f"Steps: {env.steps}"
+        percept = (
+            env.get_percept()
         )
 
+        # -----------------------------------------------
+        # AGENT
+        # -----------------------------------------------
+
+        action = (
+            agent.sense_and_act(
+                percept
+            )
+        )
+
+        # -----------------------------------------------
+        # ENVIRONMENT
+        # -----------------------------------------------
+
+        env.execute_action(
+            action
+        )
+
+        # -----------------------------------------------
+        # OUTPUT
+        # -----------------------------------------------
+
+        print(
+            f"Position: {env.agent_pos} | "
+            f"Action: {action} | "
+            f"Remaining food: "
+            f"{len(env.food_positions)} | "
+            f"Score: {env.score} | "
+            f"Steps: {env.steps} | "
+            f"Plan remaining: "
+            f"{len(agent.plan)}"
+        )
+
+    # =====================================================
+    # FINAL RESULTS
+    # =====================================================
+
     print()
+
     print("======================================")
     print("Game Over")
-    print("Final Score:", env.score)
-    print("Total Steps:", env.steps)
     print("======================================")
 
+    print(
+        "Algorithm:",
+        agent.active_algo
+    )
+
+    print(
+        "Final Score:",
+        env.score
+    )
+
+    print(
+        "Total Steps:",
+        env.steps
+    )
+
+    print(
+        "Food Remaining:",
+        len(env.food_positions)
+    )
+
+    print("======================================")
+
+
+# =========================================================
+# MAIN
+# =========================================================
 
 if __name__ == "__main__":
 
-    # -----------------------------------
-    # TEST SIMPLE REFLEX AGENT
-    # -----------------------------------
+    # =====================================================
+    # OBSERVATION TASK
+    # =====================================================
+    #
+    # Change this value to:
+    #
+    #     'BFS'
+    #     'DFS'
+    #     'UCS'
+    #
+    # to compare the algorithms.
+    #
+    # =====================================================
 
-    print("\nRunning Simple Reflex Agent...\n")
+    ACTIVE_ALGORITHM = 'BFS'
 
-    simple_agent = SimpleReflexAgent()
-
-    run_simulation(simple_agent)
-
-    # -----------------------------------
-    # TEST MODEL-BASED AGENT
-    # -----------------------------------
-
-    print("\n\nRunning Model-Based Agent...\n")
-
-    model_agent = ModelBasedAgent()
-
-    run_simulation(model_agent)
+    run_simulation(
+        algorithm=ACTIVE_ALGORITHM,
+        width=12,
+        height=12,
+        num_food=15
+    )
